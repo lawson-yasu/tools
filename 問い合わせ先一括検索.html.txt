@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1a1a">
+<title>問い合わせ先一括検索</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg-primary: #0f1115;
+  --bg-secondary: #181b22;
+  --bg-card: #1e222b;
+  --bg-card-hover: #252a35;
+  --bg-emergency: #2a1518;
+  --border: #2d3340;
+  --border-accent: #3d4555;
+  --text-primary: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --text-tertiary: #6c7280;
+  --accent: #c9a961;
+  --accent-soft: #b8954a;
+  --emergency: #d4525c;
+  --emergency-soft: #b8434c;
+  --success: #5fb585;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.2);
+  --shadow-modal: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+html, body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at top, rgba(201,169,97,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at bottom, rgba(212,82,92,0.03) 0%, transparent 50%);
+  padding-bottom: 40px;
+}
+
+/* ───── HEADER ───── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15,17,21,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px 14px;
+}
+
+.header-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.title {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.title::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 16px;
+  background: var(--accent);
+  margin-right: 10px;
+  vertical-align: -2px;
+}
+
+.subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.search-wrap {
+  position: relative;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 44px 13px 44px;
+  color: var(--text-primary);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+  box-shadow: 0 0 0 3px rgba(201,169,97,0.12);
+}
+
+.search-input::placeholder { color: var(--text-tertiary); }
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: var(--border);
+  color: var(--text-secondary);
+  border-radius: 50%;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.search-clear.visible { display: flex; }
+
+/* ───── CATEGORY TABS ───── */
+.tabs {
+  padding: 12px 16px 4px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.tab:active { transform: scale(0.96); }
+
+.tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+
+.tab.emergency-tab.active {
+  background: var(--emergency);
+  border-color: var(--emergency);
+  color: #fff;
+}
+
+/* ───── RESULTS COUNT ───── */
+.result-count {
+  padding: 10px 20px 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.1em;
+}
+
+/* ───── CONTACT LIST ───── */
+.list {
+  padding: 0 16px;
+}
+
+.section-label {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  margin: 20px 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+
+.section-label.emergency-label {
+  color: var(--emergency);
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:active {
+  transform: scale(0.99);
+  background: var(--bg-card-hover);
+}
+
+.card.emergency {
+  background: linear-gradient(135deg, var(--bg-emergency) 0%, var(--bg-card) 70%);
+  border-color: rgba(212,82,92,0.3);
+}
+
+.card.emergency::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--emergency);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+  letter-spacing: 0.02em;
+}
+
+.card.emergency .card-name { color: #f4d8db; }
+
+.card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+
+.card-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.card-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-meta-item svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0.7;
+}
+
+.card-tel {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.card.emergency .card-tel { color: var(--emergency); }
+
+.card-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-right: 4px;
+  margin-top: 4px;
+}
+
+.card.emergency .card-tag {
+  background: rgba(212,82,92,0.15);
+  border-color: rgba(212,82,92,0.3);
+  color: #e8a8af;
+}
+
+/* ───── MODAL ───── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-backdrop.visible {
+  display: flex;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.modal {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-accent);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: var(--shadow-modal);
+}
+
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border-accent);
+  border-radius: 2px;
+  margin: 10px auto 0;
+}
+
+.modal-content { padding: 16px 22px 28px; }
+
+.modal-name {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+}
+
+.modal-category {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.modal-tel-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.modal-tel-block.emergency-block {
+  background: linear-gradient(135deg, var(--bg-emergency), var(--bg-card));
+  border-color: rgba(212,82,92,0.3);
+}
+
+.modal-tel-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.2em;
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+}
+
+.modal-tel {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 28px;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  margin-bottom: 14px;
+  word-break: break-all;
+}
+
+.emergency-block .modal-tel { color: var(--emergency); }
+
+.call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: var(--bg-primary);
+  text-decoration: none;
+  padding: 12px 28px;
+  border-radius: 30px;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  transition: all 0.15s ease;
+}
+
+.call-btn:active { transform: scale(0.96); }
+
+.emergency-block .call-btn { background: var(--emergency); color: #fff; }
+
+.modal-section {
+  margin-top: 18px;
+}
+
+.modal-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.modal-section-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.modal-section-content strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.info-row {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+
+.info-key {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  width: 70px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.info-value {
+  font-size: 13px;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+/* ───── EMPTY STATE ───── */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-tertiary);
+}
+
+.empty-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+.empty-text {
+  font-size: 13px;
+  font-family: 'Noto Serif JP', serif;
+}
+
+/* ───── HIGHLIGHT ───── */
+mark {
+  background: rgba(201,169,97,0.25);
+  color: var(--accent);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* ───── FOOTER ───── */
+.footer {
+  text-align: center;
+  padding: 30px 20px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.15em;
+}
+
+/* ───── DESKTOP ───── */
+@media (min-width: 720px) {
+  body { padding: 0 0 60px; }
+  .header { padding: 22px 32px 18px; }
+  .title { font-size: 22px; }
+  .list { padding: 0 24px; max-width: 760px; margin: 0 auto; }
+  .tabs { padding: 16px 24px 4px; max-width: 760px; margin: 0 auto; }
+  .result-count { max-width: 760px; margin: 0 auto; }
+  .modal-backdrop { align-items: center; }
+  .modal { border-radius: 16px; max-width: 560px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-top">
+    <h1 class="title">問い合わせ先一括検索</h1>
+    <span class="subtitle">CONTACTS</span>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input type="text" class="search-input" id="searchInput" placeholder="キーワードで検索（例：レジ、冷蔵庫、コーヒー、シフト...）" autocomplete="off">
+    <button class="search-clear" id="searchClear" aria-label="クリア">×</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-cat="all">すべて</button>
+  <button class="tab emergency-tab" data-cat="emergency">🚨 緊急</button>
+  <button class="tab" data-cat="lawson">ローソン本部</button>
+  <button class="tab" data-cat="equipment">設備・什器</button>
+  <button class="tab" data-cat="cooler">冷蔵・冷凍</button>
+  <button class="tab" data-cat="coffee">コーヒー</button>
+  <button class="tab" data-cat="ticket">チケット</button>
+  <button class="tab" data-cat="goods">商品関連</button>
+  <button class="tab" data-cat="delivery">配送・返品</button>
+  <button class="tab" data-cat="other">その他</button>
+</nav>
+
+<div class="result-count" id="resultCount"></div>
+
+<main class="list" id="list"></main>
+
+<footer class="footer">— おーちゃん運営チーム —</footer>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal" id="modalBox">
+    <div class="modal-handle"></div>
+    <div class="modal-content" id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ═════════════════════════════════════════════════════
+// CONTACTS DATA — 使用頻度順（よく使うものを上に）
+// ═════════════════════════════════════════════════════
+const CONTACTS = [
+  // ━━━ 緊急連絡先（最優先） ━━━
+  {
+    cat: "emergency",
+    name: "大城（おおしろ）",
+    tel: "070-5261-4956",
+    desc: "お客様対応・本部対応・事件事故・FF厨房作成数・発注について",
+    keywords: ["大城","おおしろ","緊急","お客様","接客","クレーム","商品トラブル","本部","事件","事故","FF","厨房","発注","エマージェンシー"],
+    tags: ["お客様対応","事件事故","FF厨房","発注"],
+    hours: "緊急時のみ",
+    role: "お客様対応・事件事故担当"
+  },
+  {
+    cat: "emergency",
+    name: "上田（うえだ）",
+    tel: "070-5341-7238",
+    desc: "業務トラブル・ワークスケジュール・メンテナンス案内・警察防犯カメラ・営業電話・シフト相談",
+    keywords: ["上田","うえだ","緊急","業務","ワークスケジュール","ws","メンテナンス","防犯カメラ","警察","営業電話","シフト","相談"],
+    tags: ["業務トラブル","シフト","防犯カメラ"],
+    hours: "緊急時のみ",
+    role: "業務トラブル・シフト担当"
+  },
+  {
+    cat: "emergency",
+    name: "シフトトラブル対応",
+    tel: "",
+    desc: "「LINEで来てないですNG」→ 次のシフトの方へ直接連絡。不明な場合はシフトリーダー・上田・大城へ。",
+    keywords: ["シフト","休み","欠勤","遅刻","来ない","NG","LINE","シフトリーダー"],
+    tags: ["シフト","ルール"],
+    hours: "—",
+    role: "対応フロー",
+    detail: "<strong>対応手順：</strong><br>① まず次のシフトの方へ直接連絡<br>② 不明な場合 → シフトリーダーへ<br>③ それでも解決しない場合 → 上田・大城へ"
+  },
+
+  // ━━━ ローソン本部（最頻用） ━━━
+  {
+    cat: "lawson",
+    name: "加盟店総合ダイヤル",
+    tel: "0120-39-6303",
+    desc: "POS・Loppi・店舗オペレーション・修繕・空調・冷蔵すべての総合窓口（24時間365日）",
+    keywords: ["加盟店","総合","ダイヤル","ローソン","本部","POS","Loppi","ロッピー","オペレーション","修繕","総合ダイヤル","6303"],
+    tags: ["24時間","365日","総合窓口"],
+    hours: "年中無休 24時間",
+    role: "音声ガイダンス案内",
+    detail: "<strong>ガイダンス番号：</strong><br>① 店舗サポートデスク<br>　POSレジ・ストコン操作（発注・点検・精算）、Loppi操作、タブレット、カウンター業務<br><br>② 店舗システムお問合せデスク<br>　POSレジ・Loppi端末・ストコン・タブレット・無停電装置・プリンター・店内放送の故障/障害<br><br>③ 修繕お問合せデスク<br>　ガラス割れ・漏電・排水・看板・防犯カメラ・駐車場設備・フライヤー・おでん什器・電子レンジ・FFケース・空調機（保守契約未加入店）<br><br>④ 売場マルチコピー機<br>⑤ コーヒーマシン<br><br>※平日・土日の夜間、日曜終日の問い合わせはSVに相談せず、まずこちらへ"
+  },
+  {
+    cat: "lawson",
+    name: "ストアコンピュータ・デリバリー業務",
+    tel: "0120-39-6303",
+    desc: "ストコン操作・デリバリー業務画面・ID/パスワード忘れ・ローソンデリバリーシステム（ガイダンス1番）",
+    keywords: ["ストコン","ストアコンピュータ","デリバリー","ID","パスワード","ログイン","ローソンデリバリー","販売ステータス"],
+    tags: ["ガイダンス1番","24時間"],
+    hours: "365日 24時間",
+    role: "店舗システム"
+  },
+
+  // ━━━ 設備・什器 ━━━
+  {
+    cat: "cooler",
+    name: "富士電機（要冷幹事・冷蔵冷凍）",
+    tel: "0120-419194",
+    desc: "冷蔵・冷凍機器の故障・操作方法（要冷幹事）",
+    keywords: ["富士電機","要冷","冷蔵","冷凍","ショーケース","幹事","故障","しょうけーす"],
+    tags: ["冷蔵","冷凍","幹事"],
+    hours: "24時間",
+    role: "冷蔵・冷凍機器メンテナンス",
+    detail: "<strong>注意：</strong>店舗により番号が異なる場合があります。"
+  },
+  {
+    cat: "equipment",
+    name: "富士電機（空調幹事）",
+    tel: "0120-419194",
+    desc: "エアコン・空調の故障・操作方法（空調幹事）",
+    keywords: ["富士電機","空調","エアコン","幹事","故障","クーラー","暖房"],
+    tags: ["空調","エアコン"],
+    hours: "24時間",
+    role: "空調機器メンテナンス",
+    detail: "<strong>注意：</strong>店舗により番号が異なる場合があります。"
+  },
+  {
+    cat: "coffee",
+    name: "メリタジャパン",
+    tel: "0120-66-1908",
+    desc: "コーヒーマシン故障・操作方法（赤いマークが目印）",
+    keywords: ["メリタ","melitta","コーヒー","マシン","故障","赤い","コーヒーマシン"],
+    tags: ["コーヒー","赤いマーク"],
+    hours: "年中無休 24時間",
+    role: "コーヒーマシン保守"
+  },
+  {
+    cat: "coffee",
+    name: "ブルーマチックジャパン",
+    tel: "0120-21-7200",
+    desc: "コーヒーマシン故障・操作方法（青いディスプレイが目印）",
+    keywords: ["ブルーマチック","bluematic","コーヒー","マシン","故障","青い","コーヒーマシン"],
+    tags: ["コーヒー","青いディスプレイ"],
+    hours: "—",
+    role: "コーヒーマシン保守"
+  },
+  {
+    cat: "equipment",
+    name: "シャープ保守サービス（マルチコピー機）",
+    tel: "0120-28-1307",
+    desc: "売場マルチコピー機の故障・操作方法",
+    keywords: ["シャープ","SHARP","コピー","コピー機","マルチコピー","プリンタ","保守"],
+    tags: ["コピー機","売場"],
+    hours: "—",
+    role: "マルチコピー機保守"
+  },
+
+  // ━━━ チケット ━━━
+  {
+    cat: "ticket",
+    name: "ローソンチケット店舗専用ダイヤル",
+    tel: "0570-084-777",
+    desc: "ローソンチケット全般の問い合わせ",
+    keywords: ["ローソンチケット","ロッピー","チケット","loppi"],
+    tags: ["チケット","店舗専用"],
+    hours: "年中無休 9:30-20:00",
+    role: "チケット全般"
+  },
+  {
+    cat: "ticket",
+    name: "ローソンチケット再発券ダイヤル",
+    tel: "0120-301-319",
+    desc: "チケット再発券について（マニュアルチケットの取扱い）",
+    keywords: ["チケット","再発券","マニュアル","発券"],
+    tags: ["チケット","再発券"],
+    hours: "年中無休 24時間",
+    role: "チケット再発券"
+  },
+  {
+    cat: "ticket",
+    name: "ローソンチケットミス消去ダイヤル",
+    tel: "0120-301-319",
+    desc: "チケットのプリンター故障による返品について（マニュアルチケットの取扱い）",
+    keywords: ["チケット","ミス消去","プリンター","返品","発券"],
+    tags: ["チケット","プリンター故障"],
+    hours: "年中無休 24時間",
+    role: "チケット消去・返品"
+  },
+  {
+    cat: "ticket",
+    name: "ギフトカードサービスセンター",
+    tel: "0120-033-203",
+    desc: "ギフトカードについて（Google Playカード、Appleギフトカード等）",
+    keywords: ["ギフトカード","Google Play","Apple","プリペイド","カード"],
+    tags: ["ギフトカード"],
+    hours: "年中無休 24時間",
+    role: "ギフトカード"
+  },
+
+  // ━━━ その他お問合せ（ローソン東支店） ━━━
+  {
+    cat: "other",
+    name: "コンビニ受取サービスセンター（Amazon商品）",
+    tel: "0120-225-360",
+    desc: "コンビニ受取サービスについて",
+    keywords: ["コンビニ受取","Amazon","アマゾン","受取","通販"],
+    tags: ["Amazon","受取"],
+    hours: "年中無休 24時間",
+    role: "Amazon受取サービス"
+  },
+  {
+    cat: "other",
+    name: "ゆうパック商品詳細",
+    tel: "0120-232-657",
+    desc: "ゆうパックの商品詳細、配達日時の確認・クレーム等",
+    keywords: ["ゆうパック","郵便","荷物","配達","クレーム"],
+    tags: ["ゆうパック"],
+    hours: "年中無休 24時間",
+    role: "ゆうパック"
+  },
+  {
+    cat: "other",
+    name: "スマリサポートデスク（店舗用）",
+    tel: "0120-79-3963",
+    desc: "スマリで受付けた荷物を預かってしまった、スマリボックスの不具合について",
+    keywords: ["スマリ","SMARI","荷物","ボックス","不具合"],
+    tags: ["スマリ"],
+    hours: "年中無休 24時間",
+    role: "スマリ"
+  },
+  {
+    cat: "other",
+    name: "白洋舎 明石営業所（レンタルユニフォーム）",
+    tel: "078-941-1330",
+    desc: "レンタルユニフォームの契約・クリーニング、納期の確認など",
+    keywords: ["白洋舎","ユニフォーム","制服","レンタル","クリーニング","明石"],
+    tags: ["ユニフォーム"],
+    hours: "平日（土日祝休）9:00-18:00",
+    role: "ユニフォーム"
+  },
+  {
+    cat: "other",
+    name: "近畿管理センター（KC）",
+    tel: "06-6380-4365",
+    desc: "店舗会計業務についてのご依頼",
+    keywords: ["近畿管理","KC","会計","帳票","管理センター"],
+    tags: ["KC","会計"],
+    hours: "月-土（日休）9:00-17:45",
+    role: "店舗会計業務"
+  },
+  {
+    cat: "other",
+    name: "ペイロール（労務管理）",
+    tel: "0570-00-0977",
+    desc: "クルー給与関係・労務管理業務",
+    keywords: ["ペイロール","payroll","給与","労務","クルー","人事"],
+    tags: ["給与","労務"],
+    hours: "平日（土日祝休）9:00-18:00（※18・19日は稼働）",
+    role: "給与・労務"
+  },
+  {
+    cat: "other",
+    name: "メリタジャパン（コーヒー機保守）",
+    tel: "0120-66-1908",
+    desc: "コピー機の不具合やエラー等・消耗品の発注",
+    keywords: ["メリタ","コピー","消耗品","発注"],
+    tags: ["コピー機"],
+    hours: "年中無休 24時間",
+    role: "コピー機消耗品"
+  },
+  {
+    cat: "other",
+    name: "シャープ製コピー機 トナー回収受付",
+    tel: "0120-281-307",
+    desc: "シャープ製コピー機トナー回収受付サービス",
+    keywords: ["シャープ","トナー","コピー","回収"],
+    tags: ["トナー回収"],
+    hours: "平日（土日祝休）9:00-18:00",
+    role: "トナー回収"
+  },
+  {
+    cat: "other",
+    name: "日本通運 回収受付",
+    tel: "0120-97-2259",
+    desc: "オープンケースなど冷蔵・冷凍機器、エアコン等の不具合やエラー（旧修繕お問合わせデスク）",
+    keywords: ["日本通運","日通","回収","オープンケース","冷蔵","冷凍","エアコン","修繕"],
+    tags: ["回収"],
+    hours: "平日（土日祝休）9:00-18:00",
+    role: "機器回収"
+  },
+  {
+    cat: "other",
+    name: "メリタジャパン株式会社（マチカフェ）",
+    tel: "0120-66-1908",
+    desc: "マチカフェマシンの不具合やエラー等",
+    keywords: ["メリタ","マチカフェ","コーヒー","マシン"],
+    tags: ["マチカフェ"],
+    hours: "年中無休 24時間",
+    role: "マチカフェ"
+  },
+  {
+    cat: "other",
+    name: "(株)フジマック",
+    tel: "0120-042-209",
+    desc: "中華まん什器の不具合やエラー等",
+    keywords: ["フジマック","中華まん","什器","スチーマー"],
+    tags: ["中華まん"],
+    hours: "年中無休 24時間",
+    role: "中華まん什器"
+  },
+
+  // ━━━ 商品・配送（返品） ━━━
+  {
+    cat: "delivery",
+    name: "西宮CDC（日配・米飯・デザート 返品）",
+    tel: "0120-55-3395",
+    desc: "日配・米飯・デザート等オープンケース商品の返品（窓口名：ケーシーエス）",
+    keywords: ["西宮","CDC","ケーシーエス","日配","米飯","デザート","オープンケース","返品","欠品"],
+    tags: ["返品","欠品","日配"],
+    hours: "年中無休 24時間",
+    role: "日配・米飯・デザート",
+    detail: "<strong>欠品も同じ番号</strong>でOK"
+  },
+  {
+    cat: "delivery",
+    name: "敷島製パン",
+    tel: "",
+    desc: "ベーカリー返品・欠品（各CDC経由）",
+    keywords: ["敷島","パスコ","Pasco","パン","ベーカリー"],
+    tags: ["ベーカリー"],
+    hours: "年中無休 24時間",
+    role: "敷島製パン",
+    detail: "各CDCへ連絡"
+  },
+  {
+    cat: "delivery",
+    name: "YKベーキングカンパニー",
+    tel: "",
+    desc: "ベーカリー返品・欠品（各CDC経由）",
+    keywords: ["YK","ベーキング","パン","ベーカリー"],
+    tags: ["ベーカリー"],
+    hours: "年中無休 24時間",
+    role: "YKベーキング",
+    detail: "各CDCへ連絡"
+  },
+  {
+    cat: "delivery",
+    name: "オイシス",
+    tel: "",
+    desc: "ベーカリー返品・欠品（近畿エリア各CDC経由）",
+    keywords: ["オイシス","パン","ベーカリー"],
+    tags: ["ベーカリー"],
+    hours: "年中無休 24時間",
+    role: "オイシス",
+    detail: "近畿エリア各CDCへ連絡"
+  },
+  {
+    cat: "delivery",
+    name: "山崎製パン 大阪第一工場",
+    tel: "0120-299-388",
+    desc: "ベーカリー返品・欠品",
+    keywords: ["山崎","ヤマザキ","製パン","パン","ベーカリー","大阪"],
+    tags: ["ベーカリー","ヤマザキ"],
+    hours: "年中無休 7:00-18:00",
+    role: "山崎製パン"
+  },
+  {
+    cat: "delivery",
+    name: "三菱食品（アイス・冷食 返品）",
+    tel: "0120-166-326",
+    desc: "アイス・冷食商品の返品",
+    keywords: ["三菱食品","アイス","冷食","返品"],
+    tags: ["アイス","冷食"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "アイス・冷食返品"
+  },
+  {
+    cat: "delivery",
+    name: "三菱食品 大阪FDC（アイス・冷食 欠品）",
+    tel: "0120-003-402",
+    desc: "アイス・冷食商品の欠品",
+    keywords: ["三菱食品","大阪","FDC","アイス","冷食","欠品"],
+    tags: ["アイス","冷食","欠品"],
+    hours: "水・土以外 9:00-17:00",
+    role: "アイス・冷食欠品"
+  },
+  {
+    cat: "delivery",
+    name: "三菱食品 神戸FDC（アイス・冷食 欠品）",
+    tel: "0120-250-019",
+    desc: "アイス・冷食商品の欠品",
+    keywords: ["三菱食品","神戸","FDC","アイス","冷食","欠品"],
+    tags: ["アイス","冷食","欠品"],
+    hours: "水・土以外 9:00-17:00",
+    role: "アイス・冷食欠品"
+  },
+  {
+    cat: "delivery",
+    name: "TSネットワーク（たばこ 商品交換）",
+    tel: "0120-115-766",
+    desc: "たばこの商品交換について",
+    keywords: ["TS","ネットワーク","たばこ","タバコ","煙草","商品交換"],
+    tags: ["たばこ"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "たばこ商品交換"
+  },
+  {
+    cat: "delivery",
+    name: "TSネットワーク（たばこ 配送）",
+    tel: "0120-369-506",
+    desc: "たばこの配送について",
+    keywords: ["TS","ネットワーク","たばこ","タバコ","煙草","配送"],
+    tags: ["たばこ","配送"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "たばこ配送"
+  },
+  {
+    cat: "delivery",
+    name: "日販CVS部（本・雑誌）",
+    tel: "03-3233-4842",
+    desc: "本・雑誌の欠品（日本出版）",
+    keywords: ["日販","CVS","本","雑誌","欠品","日本出版"],
+    tags: ["本","雑誌"],
+    hours: "平日（土日祝休）9:00-12:00 / 13:00-17:30",
+    role: "本・雑誌"
+  },
+
+  // ━━━ 商品（阪神DDC・返品） ━━━
+  {
+    cat: "goods",
+    name: "コカコーラ（阪神DDC・返品）",
+    tel: "0120-567-758",
+    desc: "コカコーラ商品の返品",
+    keywords: ["コカコーラ","コーラ","阪神","DDC","返品","ジュース","飲料"],
+    tags: ["コカコーラ","阪神DDC"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "コカコーラ"
+  },
+  {
+    cat: "goods",
+    name: "三菱食品（加工食品・菓子・酒・FF消耗品 返品）",
+    tel: "0120-233-051",
+    desc: "加工食品・菓子・酒・FF消耗品の返品",
+    keywords: ["三菱食品","加工食品","菓子","酒","FF","消耗品","返品"],
+    tags: ["加工食品","菓子","酒"],
+    hours: "平日（土日祝休）9:00-17:30",
+    role: "加工食品・菓子・酒"
+  },
+  {
+    cat: "goods",
+    name: "三菱食品（阪神DDC・欠品 統合窓口）",
+    tel: "0120-567-758",
+    desc: "阪神DDC全カテゴリの欠品（コカコーラ・加工食品・菓子・米・日用品・酒・消耗品 等すべて）",
+    keywords: ["三菱食品","阪神","DDC","欠品","統合"],
+    tags: ["欠品","阪神DDC","統合"],
+    hours: "年中無休 24時間（水土 9:00-17:00）",
+    role: "阪神DDC欠品統合窓口"
+  },
+  {
+    cat: "goods",
+    name: "トモシアホールディングス（加工食品 返品）",
+    tel: "0120-656-515",
+    desc: "加工食品の返品",
+    keywords: ["トモシア","ホールディングス","加工食品","返品"],
+    tags: ["加工食品"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "加工食品（トモシア）"
+  },
+  {
+    cat: "goods",
+    name: "神明（米 返品）",
+    tel: "0120-078-660",
+    desc: "米の返品",
+    keywords: ["神明","米","コメ","返品"],
+    tags: ["米"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "米"
+  },
+  {
+    cat: "goods",
+    name: "パルタック（日用品 返品）",
+    tel: "0120-933-886",
+    desc: "日用品の返品",
+    keywords: ["パルタック","日用品","返品","雑貨"],
+    tags: ["日用品"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "日用品"
+  },
+  {
+    cat: "goods",
+    name: "資生堂",
+    tel: "0120-802-521",
+    desc: "資生堂製品の返品",
+    keywords: ["資生堂","しせいどう","化粧品","返品"],
+    tags: ["資生堂"],
+    hours: "平日（土日祝休）9:30-11:50 / 12:50-17:00",
+    role: "資生堂"
+  },
+  {
+    cat: "goods",
+    name: "花王",
+    tel: "0120-667-505",
+    desc: "花王製品の返品",
+    keywords: ["花王","かおう","返品"],
+    tags: ["花王"],
+    hours: "平日（土日祝休）9:00-17:00",
+    role: "花王"
+  },
+  {
+    cat: "goods",
+    name: "国分（酒 返品）",
+    tel: "0120-592-099",
+    desc: "酒の返品（国分）",
+    keywords: ["国分","こくぶ","酒","お酒","返品","ビール"],
+    tags: ["酒"],
+    hours: "平日（土日祝休）9:00-17:30",
+    role: "酒（国分）"
+  },
+  {
+    cat: "goods",
+    name: "三菱商事パッケージング（消耗品 返品）",
+    tel: "0120-194-906",
+    desc: "消耗品（消耗品台帳掲載分）の返品",
+    keywords: ["三菱商事","パッケージング","消耗品","台帳","返品"],
+    tags: ["消耗品"],
+    hours: "平日（土日祝休）9:00-17:30",
+    role: "消耗品（台帳掲載分）"
+  }
+];
+
+// ═════════════════════════════════════════════════════
+// APP LOGIC
+// ═════════════════════════════════════════════════════
+const $list = document.getElementById('list');
+const $search = document.getElementById('searchInput');
+const $clear = document.getElementById('searchClear');
+const $count = document.getElementById('resultCount');
+const $tabs = document.getElementById('tabs');
+const $modal = document.getElementById('modal');
+const $modalContent = document.getElementById('modalContent');
+const $modalBox = document.getElementById('modalBox');
+
+let activeCat = 'all';
+let activeQuery = '';
+
+const CAT_LABELS = {
+  emergency: '🚨 緊急連絡先',
+  lawson: 'ローソン本部',
+  equipment: '設備・什器',
+  cooler: '冷蔵・冷凍',
+  coffee: 'コーヒーマシン',
+  ticket: 'チケット',
+  goods: '商品関連',
+  delivery: '配送・返品',
+  other: 'その他'
+};
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function highlight(text, query){
+  if(!query) return escapeHtml(text);
+  const safe = escapeHtml(text);
+  try {
+    const re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+    return safe.replace(re, '<mark>$1</mark>');
+  } catch(e) { return safe; }
+}
+
+function matches(item, query){
+  if(!query) return true;
+  const q = query.toLowerCase();
+  if((item.name||'').toLowerCase().includes(q)) return true;
+  if((item.desc||'').toLowerCase().includes(q)) return true;
+  if((item.tel||'').includes(q)) return true;
+  if((item.role||'').toLowerCase().includes(q)) return true;
+  if((item.tags||[]).some(t => t.toLowerCase().includes(q))) return true;
+  if((item.keywords||[]).some(k => k.toLowerCase().includes(q))) return true;
+  return false;
+}
+
+function render(){
+  const filtered = CONTACTS.filter(c => {
+    if(activeCat !== 'all' && c.cat !== activeCat) return false;
+    return matches(c, activeQuery);
+  });
+
+  $count.textContent = filtered.length > 0
+    ? `${filtered.length} 件 / 全 ${CONTACTS.length} 件`
+    : '';
+
+  if(filtered.length === 0){
+    $list.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⌕</div>
+        <div class="empty-text">該当する連絡先が見つかりません</div>
+      </div>`;
+    return;
+  }
+
+  // Group by category
+  const groups = {};
+  filtered.forEach(c => {
+    if(!groups[c.cat]) groups[c.cat] = [];
+    groups[c.cat].push(c);
+  });
+
+  const order = ['emergency','lawson','equipment','cooler','coffee','ticket','goods','delivery','other'];
+  let html = '';
+
+  order.forEach(cat => {
+    if(!groups[cat]) return;
+    const isEmer = cat === 'emergency';
+    html += `<div class="section-label ${isEmer?'emergency-label':''}">${CAT_LABELS[cat]}</div>`;
+    groups[cat].forEach((c, i) => {
+      const idx = CONTACTS.indexOf(c);
+      html += `
+        <div class="card ${isEmer?'emergency':''}" data-idx="${idx}">
+          <div class="card-header">
+            <div class="card-info">
+              <div class="card-name">${highlight(c.name, activeQuery)}</div>
+              <div class="card-desc">${highlight(c.desc, activeQuery)}</div>
+              <div class="card-meta">
+                ${c.hours ? `<span class="card-meta-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  ${escapeHtml(c.hours)}
+                </span>` : ''}
+              </div>
+              <div>${(c.tags||[]).map(t => `<span class="card-tag">${escapeHtml(t)}</span>`).join('')}</div>
+            </div>
+            ${c.tel ? `<div class="card-tel">${escapeHtml(c.tel)}</div>` : ''}
+          </div>
+        </div>`;
+    });
+  });
+
+  $list.innerHTML = html;
+
+  // Bind clicks
+  $list.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('click', () => openModal(parseInt(el.dataset.idx)));
+  });
+}
+
+function openModal(idx){
+  const c = CONTACTS[idx];
+  if(!c) return;
+  const isEmer = c.cat === 'emergency';
+
+  let html = `
+    <div class="modal-category">${CAT_LABELS[c.cat] || c.cat}</div>
+    <div class="modal-name">${escapeHtml(c.name)}</div>
+  `;
+
+  if(c.tel){
+    html += `
+      <div class="modal-tel-block ${isEmer?'emergency-block':''}">
+        <div class="modal-tel-label">TEL</div>
+        <div class="modal-tel">${escapeHtml(c.tel)}</div>
+        <a href="tel:${c.tel.replace(/-/g,'')}" class="call-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          電話をかける
+        </a>
+      </div>`;
+  }
+
+  html += `
+    <div class="modal-section">
+      <div class="modal-section-title">対応内容</div>
+      <div class="modal-section-content">
+        <div class="info-row"><div class="info-key">担当</div><div class="info-value">${escapeHtml(c.role||'-')}</div></div>
+        <div class="info-row"><div class="info-key">内容</div><div class="info-value">${escapeHtml(c.desc)}</div></div>
+        <div class="info-row"><div class="info-key">営業</div><div class="info-value">${escapeHtml(c.hours||'-')}</div></div>
+      </div>
+    </div>`;
+
+  if(c.detail){
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">詳細・対応方法</div>
+        <div class="modal-section-content">${c.detail}</div>
+      </div>`;
+  }
+
+  if(c.tags && c.tags.length){
+    html += `
+      <div class="modal-section">
+        <div class="modal-section-title">タグ</div>
+        <div class="modal-section-content">
+          ${c.tags.map(t => `<span class="card-tag">${escapeHtml(t)}</span>`).join(' ')}
+        </div>
+      </div>`;
+  }
+
+  $modalContent.innerHTML = html;
+  $modal.classList.add('visible');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(){
+  $modal.classList.remove('visible');
+  document.body.style.overflow = '';
+}
+
+$modal.addEventListener('click', e => {
+  if(e.target === $modal) closeModal();
+});
+
+// Tabs
+$tabs.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    $tabs.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    activeCat = t.dataset.cat;
+    render();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+});
+
+// Search
+$search.addEventListener('input', () => {
+  activeQuery = $search.value.trim();
+  $clear.classList.toggle('visible', activeQuery.length > 0);
+  render();
+});
+
+$clear.addEventListener('click', () => {
+  $search.value = '';
+  activeQuery = '';
+  $clear.classList.remove('visible');
+  $search.focus();
+  render();
+});
+
+// ESC to close
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeModal();
+});
+
+// Initial
+render();
+</script>
+</body>
+</html>
